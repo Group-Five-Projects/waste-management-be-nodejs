@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model admindetails {
+  admin_id           Int                  @id
+  admin_password     String?              @db.VarChar(255)
+  educationalcontent educationalcontent[]
+}
+
+model collectionrequest {
+  request_id               Int               @id @default(autoincrement())
+  citizen_id               Int
+  collector_id             Int?
+  waste_types              String?           @db.VarChar(255)
+  estimated_number_of_bags String?           @db.VarChar(100)
+  preferred_date           DateTime?         @db.Date
+  preferred_time_slot      String?           @db.VarChar(50)
+  pickup_address           String?           @db.VarChar(255)
+  status                   String?           @default("pending") @db.VarChar(20)
+  created_date             DateTime?         @default(now()) @db.Timestamp(6)
+  scheduled_date           DateTime?         @db.Date
+  completed_date           DateTime?         @db.Date
+  useraccount              useraccount       @relation(fields: [citizen_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  collectordetails         collectordetails? @relation(fields: [collector_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "collectionrequest_collect_id_fkey")
+
+  @@index([collector_id], map: "fki_collectionrequest_collect_id_fkey")
+}
+
+model collectordetails {
+  user_id                     Int                 @id
+  business_name               String?             @db.VarChar(255)
+  service_area                String?             @db.VarChar(255)
+  service_area_radius         Int?
+  capacity_limit              Int?
+  rating_average              Decimal?            @db.Decimal(3, 2)
+  total_collections_completed Int?
+  price_rate                  String?             @db.VarChar(100)
+  collectionrequest           collectionrequest[]
+  useraccount                 useraccount         @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model educationalcontent {
+  content_id           Int          @id @default(autoincrement())
+  admin_id             Int
+  title                String       @db.VarChar(255)
+  content_type         String?      @db.VarChar(50)
+  content_body         String?
+  category             String?      @db.VarChar(100)
+  reading_time_minutes Int?
+  view_count           Int?         @default(0)
+  like_count           Int?         @default(0)
+  publish_date         DateTime?    @default(now()) @db.Timestamp(6)
+  last_updated         DateTime?    @db.Timestamp(6)
+  status               String?      @default("published") @db.VarChar(20)
+  tags                 String?      @db.VarChar(255)
+  admindetails         admindetails @relation(fields: [admin_id], references: [admin_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model illegaldumpsitereport {
+  report_id            Int         @id @default(autoincrement())
+  reporter_id          Int
+  location_coordinates String?     @db.VarChar(100)
+  waste_type_observed  String?     @db.VarChar(100)
+  severity_level       String?     @db.VarChar(20)
+  photos               String?
+  description          String?
+  report_date          DateTime?   @default(now()) @db.Timestamp(6)
+  status               String?     @default("pending") @db.VarChar(20)
+  assigned_collector   String?     @db.VarChar(100)
+  is_anonymous         Boolean?    @default(false)
+  useraccount          useraccount @relation(fields: [reporter_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model marketplacelisting {
+  listing_id         Int         @id @default(autoincrement())
+  seller_id          Int
+  title              String      @db.VarChar(255)
+  description        String?
+  category           String?     @db.VarChar(100)
+  condition          String?     @db.VarChar(50)
+  price              Decimal?    @db.Decimal(10, 2)
+  is_donation        Boolean?    @default(false)
+  quantity_available Int?
+  unit_of_measure    String?     @db.VarChar(50)
+  location           String?     @db.VarChar(255)
+  photos             String?
+  listing_status     String?     @default("active") @db.VarChar(20)
+  created_date       DateTime?   @default(now()) @db.Timestamp(6)
+  expiry_date        DateTime?   @db.Timestamp(6)
+  useraccount        useraccount @relation(fields: [seller_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model useraccount {
+  user_id               Int                     @id @default(autoincrement())
+  email                 String                  @unique @db.VarChar(255)
+  password_hash         String                  @db.VarChar(255)
+  full_name             String                  @db.VarChar(255)
+  phone_number          String?                 @db.VarChar(20)
+  location              String?                 @db.VarChar(255)
+  registration_date     DateTime?               @default(now()) @db.Timestamp(6)
+  account_status        String?                 @default("active") @db.VarChar(20)
+  role                  String                  @db.VarChar(20)
+  collectionrequest     collectionrequest[]
+  collectordetails      collectordetails?
+  illegaldumpsitereport illegaldumpsitereport[]
+  marketplacelisting    marketplacelisting[]
+}
